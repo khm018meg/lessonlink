@@ -8,7 +8,9 @@ You can change the folder with the LESSONLINK_UPLOAD_DIR environment variable
 import os
 from pathlib import Path
 
-UPLOAD_DIR = Path(os.environ.get("LESSONLINK_UPLOAD_DIR", Path(__file__).resolve().parent / "uploads"))
+_data_dir = os.environ.get("DATA_DIR", "").strip()
+_default_upload_dir = Path(_data_dir) / "uploads" if _data_dir else Path(__file__).resolve().parent / "uploads"
+UPLOAD_DIR = Path(os.environ.get("LESSONLINK_UPLOAD_DIR", _default_upload_dir))
 
 MAX_AUDIO_BYTES = 500 * 1024 * 1024  # 500 MB, roughly 10+ hours of browser recording
 

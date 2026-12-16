@@ -1,9 +1,19 @@
+import os
+from pathlib import Path
+
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 # 1. Location of our SQLite database file
-# 'sqlite:///./users.db' creates a file called users.db in the test_backend directory
-DATABASE_URL = "sqlite:///./users.db"
+# Use DATABASE_URL if set, otherwise store users.db inside DATA_DIR (e.g. /app/data) when configured.
+_data_dir = os.environ.get("DATA_DIR", "").strip()
+if _data_dir:
+    Path(_data_dir).mkdir(parents=True, exist_ok=True)
+    _default_db_url = f"sqlite:///{Path(_data_dir) / 'users.db'}"
+else:
+    _default_db_url = "sqlite:///./users.db"
+
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip() or _default_db_url
 
 # 2. SQLite specific configuration
 # check_same_thread=False allows FastAPI to handle requests across multiple threads
