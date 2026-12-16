@@ -13,7 +13,15 @@ import secrets
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-ENV_FILE = Path(os.environ.get("LESSONLINK_ENV_FILE", BASE_DIR / ".env"))
+DATA_DIR = os.environ.get("DATA_DIR", "").strip()
+if DATA_DIR:
+    Path(DATA_DIR).mkdir(parents=True, exist_ok=True)
+ENV_FILE = Path(
+    os.environ.get(
+        "LESSONLINK_ENV_FILE",
+        Path(DATA_DIR) / ".env" if DATA_DIR else BASE_DIR / ".env",
+    )
+)
 
 
 def _load_env_file(path: Path) -> None:

@@ -1,0 +1,11 @@
+.git
+.github
+**/.venv
+**/__pycache__
+**/*.pyc
+**/node_modules
+frontend/dist
+backend/users.db
+backend/uploads
+backend/.env
+.forge_handoff.json

@@ -1,7 +1,9 @@
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from sqlalchemy import func
 from sqlalchemy.orm import Session
 
@@ -39,7 +41,10 @@ app = FastAPI(
 # (comma-separated, e.g. https://lessonlink.app).
 FRONTEND_ORIGINS = [
     o.strip()
-    for o in os.environ.get("FRONTEND_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173").split(",")
+    for o in os.environ.get(
+        "FRONTEND_ORIGINS",
+        "http://localhost:5173,http://127.0.0.1:5173,https://lessonlink.malika.rubik.school",
+    ).split(",")
     if o.strip()
 ]
 app.add_middleware(
@@ -57,8 +62,22 @@ app.include_router(lessons.router, prefix="/api")
 app.include_router(subjects.router)
 app.include_router(subjects.router, prefix="/api")
 
+STATIC_DIR = Path(
+    os.environ.get("STATIC_DIR", Path(__file__).resolve().parent / "static")
+).resolve()
+INDEX_HTML = STATIC_DIR / "index.html"
+
+
+@app.get("/health")
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+
 @app.get("/")
 def root():
+    if INDEX_HTML.is_file():
+        return FileResponse(INDEX_HTML)
     return {
         "message": "Welcome to LessonLink Backend!",
         "status": "online",
@@ -169,3 +188,15 @@ def ai_status():
         "transcribe_model": transcribe_model if real else None,
         "notes_model": notes_model if real else None,
     }
+
+
+@app.get("/{full_path:path}", include_in_schema=False)
+def serve_spa(full_path: str):
+    if not INDEX_HTML.is_file():
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    if full_path == "api" or full_path.startswith("api/"):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    candidate = (STATIC_DIR / full_path).resolve()
+    if candidate.is_relative_to(STATIC_DIR) and candidate.is_file():
+        return FileResponse(candidate)
+    return FileResponse(INDEX_HTML)
